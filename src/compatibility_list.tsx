@@ -1,4 +1,4 @@
-import { showModal, SimpleModal, ModalPosition, DialogButton, ScrollPanelGroup, TextField } from "@decky/ui";
+import { showModal, ModalRoot, DialogButton, ScrollPanelGroup, TextField } from "@decky/ui";
 import { FaSync } from "react-icons/fa";
 import { useEffect, useState, ReactNode } from "react";
 import { callable, toaster } from "@decky/api";
@@ -23,6 +23,14 @@ const STATE_STYLE: Record<string, { label: ReactNode }> = {
   supported:     { label: "✅" },
   unsupported:   { label: "❌" },
   informational: { label: <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "16px", height: "16px", borderRadius: "50%", backgroundColor: "#1a6bb5", color: "white", fontSize: "11px", fontWeight: "bold", fontStyle: "italic", lineHeight: 1 }}>i</span> },
+};
+
+const CompatibilityScrollPanel = ({ children }: { children: ReactNode }) => {
+  if (ScrollPanelGroup) {
+    return <ScrollPanelGroup>{children}</ScrollPanelGroup>;
+  }
+
+  return <div style={{ maxHeight: "50vh", overflowY: "auto" }}>{children}</div>;
 };
 
 let _expandedIndex: number | null = null;
@@ -85,125 +93,123 @@ export const CompatibilityList = ({ closeModal }: { closeModal?: () => void }) =
   };
 
   return (
-    <SimpleModal active={true}>
-      <ModalPosition>
-        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    <ModalRoot onCancel={closeModal}>
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
-        {}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-          <div style={{ flex: 1 }}>
-            <TextField
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              label="Search games..."
-              bShowClearAction={true}
-            />
-          </div>
+      {}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
+        <div style={{ flex: 1 }}>
+          <TextField
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            label="Search games..."
+            bShowClearAction={true}
+          />
+        </div>
+        <DialogButton
+          onClick={handleRefresh}
+          disabled={loading}
+          style={{
+            minWidth: "36px",
+            width: "36px",
+            height: "36px",
+            padding: 0,
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            opacity: loading ? 0.4 : 1,
+          }}
+        >
+          <FaSync style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+        </DialogButton>
+      </div>
+
+      {}
+      <div style={{ display: "flex", gap: "6px", marginBottom: "8px" }}>
+        {(["supported", "unsupported", "informational"] as const).map(s => (
           <DialogButton
-            onClick={handleRefresh}
-            disabled={loading}
+            key={s}
+            onClick={() => toggleState(s)}
             style={{
-              minWidth: "36px",
-              width: "36px",
-              height: "36px",
-              padding: 0,
-              borderRadius: "50%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              opacity: loading ? 0.4 : 1,
+              background: activeStates[s] ? "#1a3a1a" : "#222",
+              border: `1px solid ${activeStates[s] ? "#4a8a4a" : "#444"}`,
+              borderRadius: "6px",
+              padding: "4px 12px",
+              cursor: "pointer",
+              fontSize: "16px",
+              opacity: activeStates[s] ? 1 : 0.35,
+              transition: "all 0.15s",
             }}
           >
-            <FaSync style={{ animation: loading ? "spin 1s linear infinite" : "none" }} />
+            {STATE_STYLE[s].label}
           </DialogButton>
-        </div>
+        ))}
+      </div>
 
-        {}
-        <div style={{ display: "flex", gap: "6px", marginBottom: "8px" }}>
-          {(["supported", "unsupported", "informational"] as const).map(s => (
-            <DialogButton
-              key={s}
-              onClick={() => toggleState(s)}
-              style={{
-                background: activeStates[s] ? "#1a3a1a" : "#222",
-                border: `1px solid ${activeStates[s] ? "#4a8a4a" : "#444"}`,
-                borderRadius: "6px",
-                padding: "4px 12px",
-                cursor: "pointer",
-                fontSize: "16px",
-                opacity: activeStates[s] ? 1 : 0.35,
-                transition: "all 0.15s",
-              }}
-            >
-              {STATE_STYLE[s].label}
-            </DialogButton>
-          ))}
-        </div>
-
-        {}
-        <ScrollPanelGroup>
-          {loading ? (
-            <p style={{ padding: "8px" }}>Loading...</p>
-          ) : games.length === 0 ? (
-            <p style={{ padding: "8px" }}>No data. Click the refresh button to fetch the list.</p>
-          ) : filteredGames.length === 0 ? (
-            <p style={{ padding: "8px" }}>No games match the current filter.</p>
-          ) : (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid #444" }}>
-                  <th style={{ textAlign: "left", padding: "6px 8px" }}>Game</th>
-                  <th style={{ textAlign: "center", padding: "6px 8px", width: "40px" }}>State</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredGames.map((game, i) => {
-                  const style = STATE_STYLE[game.state] ?? STATE_STYLE.informational;
-                  const isExpanded = expandedIndex === i;
-                  const hasNotes = !!game.notes;
-                  return (
-                    <>
-                      <tr
-                        key={i}
-                        style={{ borderBottom: "1px solid #333", backgroundColor: "#1e1e1e", cursor: hasNotes ? "pointer" : "default" }}
-                        onClick={() => hasNotes && setExpandedIndex(isExpanded ? null : i)}
-                      >
-                        <td style={{ padding: "6px 8px" }}>
-                          <div style={{ fontWeight: "bold" }}>{game.title}</div>
-                          {game.variable_players && (
-                            <div style={{ fontSize: "11px", color: "#888" }}>{game.variable_players}</div>
-                          )}
-                          {game.short_description && (
-                            <div style={{ fontSize: "11px", color: "#aaa" }}>{game.short_description}</div>
-                          )}
-                        </td>
-                        <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: "bold", fontSize: "16px" }}>
-                          {style.label}
+      {}
+      <CompatibilityScrollPanel>
+        {loading ? (
+          <p style={{ padding: "8px" }}>Loading...</p>
+        ) : games.length === 0 ? (
+          <p style={{ padding: "8px" }}>No data. Click the refresh button to fetch the list.</p>
+        ) : filteredGames.length === 0 ? (
+          <p style={{ padding: "8px" }}>No games match the current filter.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+            <thead>
+              <tr style={{ borderBottom: "1px solid #444" }}>
+                <th style={{ textAlign: "left", padding: "6px 8px" }}>Game</th>
+                <th style={{ textAlign: "center", padding: "6px 8px", width: "40px" }}>State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredGames.map((game, i) => {
+                const style = STATE_STYLE[game.state] ?? STATE_STYLE.informational;
+                const isExpanded = expandedIndex === i;
+                const hasNotes = !!game.notes;
+                return (
+                  <>
+                    <tr
+                      key={i}
+                      style={{ borderBottom: "1px solid #333", backgroundColor: "#1e1e1e", cursor: hasNotes ? "pointer" : "default" }}
+                      onClick={() => hasNotes && setExpandedIndex(isExpanded ? null : i)}
+                    >
+                      <td style={{ padding: "6px 8px" }}>
+                        <div style={{ fontWeight: "bold" }}>{game.title}</div>
+                        {game.variable_players && (
+                          <div style={{ fontSize: "11px", color: "#888" }}>{game.variable_players}</div>
+                        )}
+                        {game.short_description && (
+                          <div style={{ fontSize: "11px", color: "#aaa" }}>{game.short_description}</div>
+                        )}
+                      </td>
+                      <td style={{ textAlign: "center", padding: "6px 8px", fontWeight: "bold", fontSize: "16px" }}>
+                        {style.label}
+                      </td>
+                    </tr>
+                    {isExpanded && hasNotes && (
+                      <tr key={`${i}-notes`} style={{ backgroundColor: "#1a1a1a" }}>
+                        <td colSpan={2} style={{ padding: "6px 12px 10px", fontSize: "12px", color: "#ccc", whiteSpace: "pre-wrap" }}>
+                          {game.notes}
                         </td>
                       </tr>
-                      {isExpanded && hasNotes && (
-                        <tr key={`${i}-notes`} style={{ backgroundColor: "#1a1a1a" }}>
-                          <td colSpan={2} style={{ padding: "6px 12px 10px", fontSize: "12px", color: "#ccc", whiteSpace: "pre-wrap" }}>
-                            {game.notes}
-                          </td>
-                        </tr>
-                      )}
-                    </>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </ScrollPanelGroup>
+                    )}
+                  </>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </CompatibilityScrollPanel>
 
-        {}
-        <div style={{ marginTop: "8px", display: "flex", justifyContent: "flex-end" }}>
-          <DialogButton onClick={closeModal} style={{ width: "auto" }}>
-            Close
-          </DialogButton>
-        </div>
-      </ModalPosition>
-    </SimpleModal>
+      {}
+      <div style={{ marginTop: "8px", display: "flex", justifyContent: "flex-end" }}>
+        <DialogButton onClick={closeModal} style={{ width: "auto" }}>
+          Close
+        </DialogButton>
+      </div>
+    </ModalRoot>
   );
 };
