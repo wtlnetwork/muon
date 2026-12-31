@@ -1,4 +1,4 @@
-# **Play LAN Multiplayer games on the go!**
+# **Play LAN games on the go!**
 
 Muon is a decky-loader plugin that creates a hotspot for other devices to connect locally.
 
@@ -67,20 +67,15 @@ Compatibilty Lists (Alternative to Steam Group Page Intergration) (0.5.0) ✔
 (0.5.X)
 - Community Feedback bugs and tweaks (submit in Issues page)
   
-(0.6.0) - End of October 2026
-
-- Troubleshooting Button -\
-  Display page of disclaimers and\
-  troubleshooting guides (ripped from Wiki & Steam Group)
+(1.0.0) - 2027
 
   - Bug Fixes:
 Toaster notification when reconnecting devices occur
   
-(1.0.0) - 2027.
-- UI Polish, main.py code organised into sub-folders, OS Detection Stable
+- UI Polish, main.py code organized into sub-folders, OS Detection Stable
 
 - **Tentative Features**: Muon able to host on BazziteOS (AMD APU Only)
-- ARM Support (If Decky-Loader works on ARM handheld devices)
+- ARM Support (ArmadaOS Only)
 
 <h2 align="left">⚠️ PRECAUTION ⚠️</h2>
 
